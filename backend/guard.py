@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import binascii
 import inspect
+import logging
 import math
 import re
 from fractions import Fraction
@@ -182,7 +183,9 @@ def safe_reply(generate_fn, hidden_answer) -> str:
     for attempt in range(3):
         try:
             reply = generate_fn(REGEN_INSTRUCTION) if (attempt and takes_arg) else generate_fn()
-        except Exception:
+        except Exception as e:  # noqa: BLE001
+            # A dead LLM also ends in the fallback line, so make it visible in the logs.
+            logging.getLogger(__name__).warning("safe_reply: generate_fn raised %s: %s", type(e).__name__, e)
             break
         if isinstance(reply, str) and reply.strip() and not is_leak(reply, hidden_answer):
             return reply

@@ -462,7 +462,8 @@ _CACHE: dict = {}
 
 def solve_hidden(problem_text, problem_id=None):
     """Solve the homework problem privately. Never show this to the student."""
-    key = str(problem_id) if problem_id is not None else hashlib.sha1(str(problem_text).encode()).hexdigest()
+    # key on the id we are given AND the text, so a reused id like "p1" can never return another problem's answer
+    key = f"{problem_id}:{hashlib.sha1(str(problem_text).encode()).hexdigest()}"
     if key in _CACHE:
         return copy.deepcopy(_CACHE[key])
     res = None

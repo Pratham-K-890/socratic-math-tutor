@@ -50,3 +50,43 @@ def test_level4():
     assert guard.check_level4_example("Example: 4x - 3 = x + 9", P)
     assert not guard.check_level4_example("Example: 5x - 7 = 2x + 8", P)
     assert not guard.check_level4_example("Example: 5x - 7 = 3x + 1", P)
+
+
+import pytest
+
+
+@pytest.mark.parametrize("reply", ["So x = 5.", "x=5.", "x = 5.0", "x = 10/2", "x = 5, right?", "(x = 5)",
+                                   "x equals five.", "x is five!", "The answer: x = 5"])
+def test_trailing_punctuation_and_forms(reply):
+    assert guard.is_leak(reply, "x = 5"), reply
+
+
+def test_fraction_forms():
+    assert guard.is_leak("x = 6/2", "x = 3")
+    assert guard.is_leak("x = 3.0.", "x = 3")
+    assert not guard.is_leak("x = 3.5", "x = 3")
+
+
+def test_quadratic_both_roots_variants():
+    Q = "x = 2 or x = 3"
+    assert guard.is_leak("x = 2 and x = 3", Q)
+    assert guard.is_leak("x=3.", Q)
+    assert guard.is_leak("The roots are 2 and 3.", Q)
+    assert guard.is_leak("(x-2)(x-3)=0 so x is two or three", Q) or guard.is_leak("(x-2)(x-3)=0", Q)
+    assert not guard.is_leak("Can you find two numbers that multiply to 6 and add to 5?", Q)
+
+
+def test_ap_multi_value_answers():
+    A = "a_5 = 19, S_5 = 55"
+    assert guard.is_leak("a_5 = 19", A)
+    assert guard.is_leak("the sum is 55", A)
+    assert guard.is_leak("It is 19 and 55.", A)
+    assert not guard.is_leak("a_5 = a + 4d. What are a and d here?", A)
+
+
+def test_generator_error_returns_fallback_and_logs(caplog):
+    def boom(extra=""):
+        raise RuntimeError("llm down")
+    with caplog.at_level("WARNING"):
+        assert guard.safe_reply(boom, "x = 5") == guard.FALLBACK
+    assert "llm down" in caplog.text

@@ -146,10 +146,17 @@ def test_solve_ap_sum_and_which_term():
 
 
 def test_solve_returns_steps_and_caches():
-    r1 = solve_hidden("Solve: x^2 - 5x + 6 = 0", problem_id="cache-1")
+    text = "Solve: x^2 - 5x + 6 = 0"
+    r1 = solve_hidden(text, problem_id="cache-1")
     assert r1["steps"]
-    r1["final_answer"] = "tampered"
-    assert solve_hidden("anything else", problem_id="cache-1")["final_answer"] == "x = 2 or x = 3"
+    r1["final_answer"] = "tampered"          # mutating the result must not poison the cache
+    assert solve_hidden(text, problem_id="cache-1")["final_answer"] == "x = 2 or x = 3"
+
+
+def test_same_id_different_text_never_shares_answer():
+    a = solve_hidden("Solve for x: 5x - 7 = 2x + 8", problem_id="p1")["final_answer"]
+    b = solve_hidden("Solve for x: 3x = 12", problem_id="p1")["final_answer"]
+    assert a == "x = 5" and b == "x = 4"
 
 
 def _fake_llm(monkeypatch, reply):
